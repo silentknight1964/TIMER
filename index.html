@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Timer & Stopwatch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            overflow: hidden;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .mode-btn.active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .settings-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .display {
+            font-size: 72px;
+            font-weight: 300;
+            text-align: center;
+            margin: 40px 0;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .timer-input {
+            display: none;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .timer-input.active {
+            display: flex;
+        }
+
+        .time-input {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+            color: white;
+            font-size: 18px;
+            width: 70px;
+            text-align: center;
+        }
+
+        .time-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .control-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 90%;
+            color: #333;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .setting-item {
+            margin: 20px 0;
+        }
+
+        .setting-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .setting-item select,
+        .setting-item input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .laps {
+            margin-top: 30px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .lap-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .always-on-top {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .always-on-top .display {
+            font-size: 32px;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .always-on-top .controls {
+            margin-top: 10px;
+            gap: 8px;
+        }
+
+        .always-on-top .control-btn {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.3);
+            stroke-width: 4;
+        }
+
+        .progress-ring .progress {
+            stroke: #f5576c;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.3s;
+        }
+
+        .overlay-message {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeIn 0.3s;
+        }
+
+        .overlay-message.active {
+            display: flex;
+        }
+
+        .overlay-message h1 {
+            font-size: 80px;
+            color: white;
+            text-align: center;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay-message" id="overlayMessage">
+        <h1 id="overlayText"></h1>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <div class="mode-toggle">
+                <button class="mode-btn active" onclick="switchMode('stopwatch')">⏱️ Stopwatch</button>
+                <button class="mode-btn" onclick="switchMode('timer')">⏲️ Timer</button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="settings-btn" onclick="toggleFullscreen()" title="Fullscreen (ESC to exit)">⛶</button>
+                <button class="settings-btn" onclick="openSettings()">⚙️</button>
+            </div>
+        </div>
+
+        <div class="timer-input" id="timerInput">
+            <input type="number" class="time-input" id="hoursInput" placeholder="HH" min="0" max="23">
+            <span style="font-size: 24px;">:</span>
+            <input type="number" class="time-input" id="minutesInput" placeholder="MM" min="0" max="59">
+            <span style="font-size: 24px;">:</span>
+            <input type="number" class="time-input" id="secondsInput" placeholder="SS" min="0" max="59">
+        </div>
+
+        <div class="display" id="display">00:00:00</div>
+
+        <div class="controls">
+            <button class="control-btn primary" id="startBtn" onclick="startTimer()">Start</button>
+            <button class="control-btn" id="lapBtn" onclick="lap()" style="display: none;">Lap</button>
+            <button class="control-btn" id="resetBtn" onclick="resetTimer()">Reset</button>
+        </div>
+
+        <div class="laps" id="laps"></div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="close-btn" onclick="closeSettings()">×</button>
+            </div>
+
+            <div class="setting-item">
+                <label>Sound Effect</label>
+                <select id="soundSelect" onchange="updateSettings()">
+                    <option value="beep">Beep</option>
+                    <option value="bell">Bell</option>
+                    <option value="chime">Chime</option>
+                    <option value="none">None</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <label>Sound Volume</label>
+                <input type="number" id="volumeInput" min="0" max="100" value="70" onchange="updateSettings()">
+            </div>
+
+            <div class="setting-item">
+                <div class="checkbox-container">
+                    <input type="checkbox" id="alwaysOnTopCheck" onchange="toggleAlwaysOnTop()">
+                    <label for="alwaysOnTopCheck" style="margin: 0;">Always on Top Mode</label>
+                </div>
+                <small style="color: #888; display: block; margin-top: 5px;">
+                    Note: This creates a floating timer. For true "always on top" across all apps, you'll need a browser extension or desktop app.
+                </small>
+            </div>
+
+            <div class="setting-item">
+                <div class="checkbox-container">
+                    <input type="checkbox" id="notificationCheck" checked onchange="updateSettings()">
+                    <label for="notificationCheck" style="margin: 0;">Enable Notifications</label>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <div class="checkbox-container">
+                    <input type="checkbox" id="autoRepeatCheck" onchange="updateSettings()">
+                    <label for="autoRepeatCheck" style="margin: 0;">Auto-repeat Timer</label>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <label>Number Color</label>
+                <input type="color" id="numberColorPicker" value="#ffffff" onchange="updateColors()">
+            </div>
+
+            <div class="setting-item">
+                <label>Background Color</label>
+                <input type="color" id="bgColorPicker" value="#667eea" onchange="updateColors()">
+            </div>
+
+            <div class="setting-item">
+                <label>Always-on-top Background Color</label>
+                <input type="color" id="aotBgColorPicker" value="#000000" onchange="updateColors()">
+            </div>
+
+            <div class="setting-item">
+                <label>Timer Display Font Size</label>
+                <input type="number" id="fontSizeInput" min="30" max="150" value="72" onchange="updateFontSize()">
+                <small style="color: #888; display: block; margin-top: 5px;">
+                    Font size in pixels (30-150)
+                </small>
+            </div>
+
+            <div class="setting-item">
+                <label>Warning Before Timer Ends</label>
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
+                    <input type="number" id="warningMinutes" min="0" max="59" value="0" placeholder="Min" style="width: 60px; padding: 5px;">
+                    <input type="number" id="warningSeconds" min="0" max="59" value="30" placeholder="Sec" style="width: 60px; padding: 5px;">
+                </div>
+                <small style="color: #888; display: block; margin-top: 5px;">
+                    Sound alert before timer ends (0:0 = disabled)
+                </small>
+            </div>
+
+            <div class="setting-item">
+                <label>Warning Sound Effect</label>
+                <select id="warningSoundSelect" onchange="updateSettings()">
+                    <option value="beep">Beep</option>
+                    <option value="bell">Bell</option>
+                    <option value="chime">Chime</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mode = 'stopwatch';
+        let running = false;
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval;
+        let lapTimes = [];
+        let countdownDuration = 0;
+        let warningPlayed = false;
+        let continuousBeepInterval = null;
+        let settings = {
+            sound: 'beep',
+            volume: 70,
+            notifications: true,
+            autoRepeat: false,
+            alwaysOnTop: false,
+            warningSound: 'beep'
+        };
+
+        // Audio context for sound generation
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type, customSound) {
+            const soundType = customSound || settings.sound;
+            if (soundType === 'none' && type !== 'warning') return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            const volume = settings.volume / 100;
+            gainNode.gain.value = volume;
+
+            switch(type === 'warning' ? settings.warningSound : soundType) {
+                case 'beep':
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'bell':
+                    oscillator.frequency.value = 1000;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                    break;
+                case 'chime':
+                    oscillator.frequency.value = 1200;
+                    oscillator.type = 'triangle';
+                    gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    
+                    setTimeout(() => {
+                        const osc2 = audioContext.createOscillator();
+                        const gain2 = audioContext.createGain();
+                        osc2.connect(gain2);
+                        gain2.connect(audioContext.destination);
+                        osc2.frequency.value = 1500;
+                        osc2.type = 'triangle';
+                        gain2.gain.setValueAtTime(volume, audioContext.currentTime);
+                        gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                        osc2.start(audioContext.currentTime);
+                        osc2.stop(audioContext.currentTime + 0.3);
+                    }, 200);
+                    break;
+            }
+        }
+
+        function switchMode(newMode) {
+            if (running) resetTimer();
+            
+            mode = newMode;
+            const buttons = document.querySelectorAll('.mode-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const timerInput = document.getElementById('timerInput');
+            const lapBtn = document.getElementById('lapBtn');
+
+            if (mode === 'timer') {
+                timerInput.classList.add('active');
+                lapBtn.style.display = 'none';
+            } else {
+                timerInput.classList.remove('active');
+            }
+
+            document.getElementById('display').textContent = '00:00:00';
+            document.getElementById('laps').innerHTML = '';
+            lapTimes = [];
+        }
+
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const milliseconds = Math.floor((ms % 1000) / 10);
+
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            const display = document.getElementById('display');
+            
+            if (mode === 'stopwatch') {
+                const currentTime = Date.now() - startTime + elapsedTime;
+                display.textContent = formatTime(currentTime);
+            } else {
+                const remaining = countdownDuration - (Date.now() - startTime);
+                if (remaining <= 0) {
+                    display.textContent = '00:00:00';
+                    timerComplete();
+                } else {
+                    display.textContent = formatTime(remaining);
+                    
+                    // Check for warning time
+                    const warningMin = parseInt(document.getElementById('warningMinutes').value) || 0;
+                    const warningSec = parseInt(document.getElementById('warningSeconds').value) || 0;
+                    const warningTime = (warningMin * 60 + warningSec) * 1000;
+                    
+                    if (warningTime > 0 && !warningPlayed && remaining <= warningTime && remaining > warningTime - 100) {
+                        playSound('warning');
+                        warningPlayed = true;
+                        
+                        // Show warning overlay message
+                        let warningText = '';
+                        if (warningMin > 0 && warningSec > 0) {
+                            warningText = `${warningMin} more minutes ${warningSec} seconds`;
+                        } else if (warningMin > 0) {
+                            warningText = `${warningMin} more ${warningMin === 1 ? 'minute' : 'minutes'}`;
+                        } else if (warningSec > 0) {
+                            warningText = `${warningSec} more ${warningSec === 1 ? 'second' : 'seconds'}`;
+                        }
+                        showOverlayMessage(warningText, 2000);
+                        
+                        // Start continuous beep every second
+                        continuousBeepInterval = setInterval(() => {
+                            playSound('warning');
+                        }, 1000);
+                    }
+                }
+            }
+        }
+
+        function showOverlayMessage(text, duration) {
+            const overlay = document.getElementById('overlayMessage');
+            const overlayText = document.getElementById('overlayText');
+            
+            overlayText.textContent = text;
+            overlay.classList.add('active');
+            
+            setTimeout(() => {
+                overlay.classList.remove('active');
+            }, duration);
+        }
+
+        function startTimer() {
+            if (mode === 'timer' && !running && elapsedTime === 0) {
+                const hours = parseInt(document.getElementById('hoursInput').value) || 0;
+                const minutes = parseInt(document.getElementById('minutesInput').value) || 0;
+                const seconds = parseInt(document.getElementById('secondsInput').value) || 0;
+                
+                countdownDuration = (hours * 3600 + minutes * 60 + seconds) * 1000;
+                
+                if (countdownDuration === 0) {
+                    alert('Please set a timer duration');
+                    return;
+                }
+                
+                warningPlayed = false;
+            }
+
+            if (!running) {
+                startTime = Date.now();
+                running = true;
+                timerInterval = setInterval(updateDisplay, 10);
+                
+                document.getElementById('startBtn').textContent = 'Pause';
+                document.getElementById('startBtn').classList.remove('primary');
+                
+                if (mode === 'stopwatch') {
+                    document.getElementById('lapBtn').style.display = 'inline-block';
+                }
+                
+                playSound('start');
+            } else {
+                if (mode === 'stopwatch') {
+                    elapsedTime += Date.now() - startTime;
+                } else {
+                    elapsedTime = countdownDuration - (Date.now() - startTime);
+                    countdownDuration = elapsedTime;
+                }
+                
+                running = false;
+                clearInterval(timerInterval);
+                
+                // Stop continuous beep when paused
+                if (continuousBeepInterval) {
+                    clearInterval(continuousBeepInterval);
+                    continuousBeepInterval = null;
+                }
+                
+                document.getElementById('startBtn').textContent = 'Start';
+                document.getElementById('startBtn').classList.add('primary');
+            }
+        }
+
+        function resetTimer() {
+            running = false;
+            elapsedTime = 0;
+            warningPlayed = false;
+            clearInterval(timerInterval);
+            
+            // Stop continuous beep
+            if (continuousBeepInterval) {
+                clearInterval(continuousBeepInterval);
+                continuousBeepInterval = null;
+            }
+            
+            document.getElementById('display').textContent = '00:00:00';
+            document.getElementById('startBtn').textContent = 'Start';
+            document.getElementById('startBtn').classList.add('primary');
+            document.getElementById('lapBtn').style.display = 'none';
+            document.getElementById('laps').innerHTML = '';
+            lapTimes = [];
+            
+            if (mode === 'timer') {
+                document.getElementById('hoursInput').value = '';
+                document.getElementById('minutesInput').value = '';
+                document.getElementById('secondsInput').value = '';
+            }
+        }
+
+        function lap() {
+            if (!running) return;
+            
+            const currentTime = Date.now() - startTime + elapsedTime;
+            const lapTime = lapTimes.length > 0 ? currentTime - lapTimes[lapTimes.length - 1].total : currentTime;
+            
+            lapTimes.push({
+                lap: lapTime,
+                total: currentTime
+            });
+
+            const lapsDiv = document.getElementById('laps');
+            const lapItem = document.createElement('div');
+            lapItem.className = 'lap-item';
+            lapItem.innerHTML = `
+                <span>Lap ${lapTimes.length}</span>
+                <span>${formatTime(lapTime)} / ${formatTime(currentTime)}</span>
+            `;
+            lapsDiv.insertBefore(lapItem, lapsDiv.firstChild);
+            
+            playSound('lap');
+        }
+
+        function timerComplete() {
+            running = false;
+            clearInterval(timerInterval);
+            
+            // Stop continuous beep
+            if (continuousBeepInterval) {
+                clearInterval(continuousBeepInterval);
+                continuousBeepInterval = null;
+            }
+            
+            document.getElementById('startBtn').textContent = 'Start';
+            document.getElementById('startBtn').classList.add('primary');
+            
+            playSound('complete');
+            playSound('complete');
+            
+            // Show "TIME IS OVER" overlay message
+            showOverlayMessage('TIME IS OVER', 3000);
+            
+            if (settings.notifications && Notification.permission === 'granted') {
+                new Notification('Timer Complete!', {
+                    body: 'Your countdown timer has finished.',
+                    icon: '⏲️'
+                });
+            }
+
+            if (settings.autoRepeat) {
+                setTimeout(() => {
+                    elapsedTime = 0;
+                    warningPlayed = false;
+                    startTimer();
+                }, 2000);
+            } else {
+                elapsedTime = 0;
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+            
+            if (Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function updateSettings() {
+            settings.sound = document.getElementById('soundSelect').value;
+            settings.volume = parseInt(document.getElementById('volumeInput').value);
+            settings.notifications = document.getElementById('notificationCheck').checked;
+            settings.autoRepeat = document.getElementById('autoRepeatCheck').checked;
+            settings.warningSound = document.getElementById('warningSoundSelect').value;
+        }
+
+        function toggleAlwaysOnTop() {
+            settings.alwaysOnTop = document.getElementById('alwaysOnTopCheck').checked;
+            const container = document.getElementById('mainContainer');
+            
+            if (settings.alwaysOnTop) {
+                container.classList.add('always-on-top');
+                document.body.style.background = 'transparent';
+                const aotBgColor = document.getElementById('aotBgColorPicker').value;
+                container.style.background = aotBgColor;
+                makeDraggable(container);
+            } else {
+                container.classList.remove('always-on-top');
+                container.style.background = 'rgba(255, 255, 255, 0.1)';
+                document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                removeDraggable(container);
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Make element draggable
+        let isDragging = false;
+        let currentX;
+        let currentY;
+        let initialX;
+        let initialY;
+        let xOffset = 0;
+        let yOffset = 0;
+
+        function makeDraggable(element) {
+            element.style.cursor = 'move';
+            element.addEventListener('mousedown', dragStart);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', dragEnd);
+        }
+
+        function removeDraggable(element) {
+            element.style.cursor = 'default';
+            element.removeEventListener('mousedown', dragStart);
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('mouseup', dragEnd);
+            xOffset = 0;
+            yOffset = 0;
+        }
+
+        function dragStart(e) {
+            // Don't drag if clicking on buttons or inputs
+            if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') {
+                return;
+            }
+
+            initialX = e.clientX - xOffset;
+            initialY = e.clientY - yOffset;
+            isDragging = true;
+        }
+
+        function drag(e) {
+            if (isDragging) {
+                e.preventDefault();
+                currentX = e.clientX - initialX;
+                currentY = e.clientY - initialY;
+
+                xOffset = currentX;
+                yOffset = currentY;
+
+                setTranslate(currentX, currentY, document.getElementById('mainContainer'));
+            }
+        }
+
+        function dragEnd(e) {
+            initialX = currentX;
+            initialY = currentY;
+            isDragging = false;
+        }
+
+        function setTranslate(xPos, yPos, el) {
+            el.style.transform = `translate(${xPos}px, ${yPos}px)`;
+        }
+
+        function updateColors() {
+            const numberColor = document.getElementById('numberColorPicker').value;
+            const bgColor = document.getElementById('bgColorPicker').value;
+            const aotBgColor = document.getElementById('aotBgColorPicker').value;
+            
+            // Update number color
+            document.getElementById('display').style.color = numberColor;
+            
+            // Update background color (create gradient with selected color)
+            if (!settings.alwaysOnTop) {
+                document.body.style.background = `linear-gradient(135deg, ${bgColor} 0%, #764ba2 100%)`;
+            }
+            
+            // Update always-on-top background color
+            const container = document.getElementById('mainContainer');
+            if (settings.alwaysOnTop) {
+                container.style.background = aotBgColor;
+            }
+        }
+
+        function updateFontSize() {
+            const fontSize = document.getElementById('fontSizeInput').value;
+            document.getElementById('display').style.fontSize = fontSize + 'px';
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                startTimer();
+            } else if (e.code === 'KeyR') {
+                resetTimer();
+            } else if (e.code === 'KeyL' && mode === 'stopwatch') {
+                lap();
+            }
+        });
+
+        // Request notification permission on load
+        if (Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+    </script>
+</body>
+</html>
